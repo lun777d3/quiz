@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Группа крови и будущая профессия — японская теория кэцуэки-гата</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #18283b;
+    --muted: #52657a;
+    --border: #cbd5e1;
+    --accent: #1d4ed8;
+    --accent-soft: #dbeafe;
+    --warn-bg: #fef9c3;
+    --warn-border: #eab308;
+    --warn-text: #713f12;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  main {
+    width: 100%;
+    max-width: 760px;
+    background: var(--card);
+    padding: 32px;
+    border-radius: 20px;
+    box-shadow: 0 6px 25px #18283b15;
+  }
+  h1 { font-size: clamp(24px, 4vw, 30px); line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: clamp(19px, 3vw, 23px); line-height: 1.3; margin: 20px 0 12px; }
+  h3 { font-size: 18px; margin: 24px 0 10px; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .disclaimer {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn-border);
+    color: var(--warn-text);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin: 16px 0;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 16px;
+    background: #fff;
+    color: inherit;
+    text-align: left;
+    transition: border-color .15s, background .15s, transform .05s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:active:not(:disabled) { transform: scale(.99); }
+  button.selected { background: var(--accent-soft); border: 2px solid var(--accent); padding: 12px 15px; }
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    text-align: center;
+    font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { background: #1e40af; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  .options { display: grid; gap: 9px; margin: 18px 0; }
+  .nav { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  .nav .primary { flex: 1; min-width: 160px; }
+
+  progress {
+    width: 100%; height: 12px;
+    accent-color: var(--accent);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .result {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+  }
+  .result.leader {
+    border: 2px solid var(--accent);
+    background: #f8fbff;
+  }
+  .result b { font-size: 18px; }
+  .bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0 4px;
+  }
+  .bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width .4s ease;
+  }
+  .score { font-size: 13px; color: var(--muted); }
+
+  .blood-card {
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 16px 0;
+    background: #f8fbff;
+  }
+  .blood-card b { font-size: 18px; }
+
+  .hero {
+    text-align: center;
+    padding: 8px 0;
+  }
+  .hero h2 { margin-top: 0; }
+  .hero p { max-width: 520px; margin: 0 auto 16px; }
+  .hero button.primary { width: 100%; padding: 15px; }
+
+  @media (max-width: 500px) {
+    body { padding: 12px; }
+    main { padding: 20px; border-radius: 16px; }
+    .nav { flex-direction: column-reverse; }
+    .nav button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Группа крови и будущая профессия</h1>
+  <p class="muted">Профориентационный квиз по мотивам японской теории «кэцуэки-гата», 10 класс</p>
+  <div id="app"></div>
+</main>
+
+<script>
+/* ===== ВОПРОСЫ =====
+   Каждый вопрос: [текст, вариант0..вариант5]
+   Вариант i соответствует направлению i:
+   0 Техническое, 1 Естественно-научное, 2 Социальное,
+   3 Творческое, 4 Гуманитарное, 5 Экономико-управленческое.
+   Порядок вопросов и вариантов перемешивается при каждом запуске. */
+const questions = [
+  ["Представь: до защиты проекта неделя, а в команде разброд. Что ты делаешь первым делом?",
+   "Проверяю, работает ли то, что мы уже собрали",
+   "Ищу, где в наших данных ошибка или пробел",
+   "Собираю всех и выясняю, кто чего хочет",
+   "Рисую на доске, как всё должно выглядеть",
+   "Пишу текст выступления, пока мысли свежие",
+   "Составляю график: кто, что и к какому дню"],
+
+  ["Тебе дали старую сломанную вещь и сказали: «Разберись». С чего начнёшь?",
+   "Разберу и посмотрю, как устроено",
+   "Проверю, что именно перестало работать и почему",
+   "Позову кого-нибудь, кто тоже хочет разобраться",
+   "Придумаю, как переделать её во что-то новое",
+   "Найду инструкцию или статью про неё",
+   "Прикину, стоит ли ремонт затрат"],
+
+  ["В школьном коридоре объявили конкурс идей. Какая мысль зацепит тебя сильнее?",
+   "Собрать устройство, которое решает бытовую проблему",
+   "Проверить, действительно ли работает популярный миф",
+   "Помочь новичкам адаптироваться в школе",
+   "Сделать серию плакатов о школьной жизни",
+   "Написать расследование о школьной столовой",
+   "Посчитать, сколько можно сэкономить на электричестве"],
+
+  ["Ты попал на экскурсию на предприятие. Что тебе будет интереснее всего?",
+   "Как устроена производственная линия",
+   "Как проводят испытания и измерения",
+   "Как обучают новых сотрудников",
+   "Как выглядит фирменный стиль и упаковка",
+   "Как пишут пресс-релизы и инструкции",
+   "Как планируют закупки и бюджет"],
+
+  ["У тебя есть свободный вечер и интернет. Что ты скорее откроешь?",
+   "Видео про то, как собрать что-то своими руками",
+   "Статью о том, почему происходит то или иное явление",
+   "Подкаст о том, как люди понимают друг друга",
+   "Галерею работ художников или дизайнеров",
+   "Лонгрид о языке, текстах или переводах",
+   "Разбор бизнес-кейса: как проект вышел в плюс"],
+
+  ["Тебе поручили вести школьный паблик. Что ты сделаешь в первую очередь?",
+   "Настрою оформление и автопостинг",
+   "Запущу опрос и посмотрю, что заходит",
+   "Напишу пост, чтобы новичкам было не страшно",
+   "Придумаю визуальный стиль и обложки",
+   "Напишу большой текст о событии недели",
+   "Составлю контент-план на месяц"],
+
+  ["Друг говорит: «У меня проблема». Как ты обычно реагируешь?",
+   "Предлагаю конкретное техническое решение",
+   "Сначала выясняю причины, потом делаю выводы",
+   "Слушаю и помогаю разобраться в чувствах",
+   "Предлагаю взглянуть на это творчески",
+   "Помогаю сформулировать мысль словами",
+   "Прикидываю, какие есть варианты и ресурсы"],
+
+  ["Какой хаос тебе ближе?",
+   "Куча деталей и проводов на столе",
+   "Пробирки, записи наблюдений и графики",
+   "Шумная группа людей, каждый со своим мнением",
+   "Разбросанные наброски и цветные стикеры",
+   "Стопка книг и черновиков",
+   "Таблица с дедлайнами и бюджетом"],
+
+  ["Летняя практика: куда бы ты пошёл, если бы выбирал сам?",
+   "В мастерскую, где чинят и собирают",
+   "В лабораторию, где ставят опыты",
+   "В центр, где работают с детьми или новичками",
+   "В студию, где придумывают визуал",
+   "В редакцию или бюро переводов",
+   "В офис, где ведут проекты"],
+
+  ["Ты делаешь приложение для школы. Какую роль возьмёшь?",
+   "Пишу код",
+   "Провожу опросы и анализирую, что нужно",
+   "Объясняю учителям и ученикам, как им пользоваться",
+   "Придумываю иконки и экраны",
+   "Пишу тексты кнопок и подсказок",
+   "Слежу за сроками и распределяю задачи"],
+
+  ["На какой мастер-класс ты бы записался, даже если бы пришлось остаться после уроков?",
+   "Собрать прототип устройства",
+   "Провести настоящее исследование",
+   "Научиться работать с группой",
+   "Сделать визуальную композицию",
+   "Разобрать текст и отредактировать его",
+   "Защитить проект перед комиссией"],
+
+  ["Вспомни последний раз, когда ты чем-то увлёкся и не заметил времени. Что это было?",
+   "Что-то чинил, собирал или настраивал",
+   "Разбирался, почему что-то происходит так, а не иначе",
+   "Общался, объяснял или помогал",
+   "Рисовал, монтировал, придумывал образы",
+   "Читал, писал или переводил",
+   "Планировал, считал или организовывал"]
+];
+
+const names = ["Техническое", "Естественно-научное", "Социальное", "Творческое", "Гуманитарное", "Экономико-управленческое"];
+const descs = [
+  "Интерес к устройствам, технологиям и практическим задачам. Примеры: инженер, программист, специалист по робототехнике.",
+  "Интерес к природе, экспериментам и поиску закономерностей. Примеры: биолог, химик, эколог.",
+  "Интерес к общению, обучению и помощи людям. Примеры: педагог, психолог, тьютор.",
+  "Интерес к созданию образов и воплощению идей. Примеры: дизайнер, иллюстратор, аниматор.",
+  "Интерес к языкам, текстам и анализу информации. Примеры: переводчик, журналист, редактор.",
+  "Интерес к организации, планированию и ресурсам. Примеры: экономист, менеджер проектов, маркетолог."
+];
+
+/* ===== ЯПОНСКАЯ ТЕОРИЯ КЭЦУЭКИ-ГАТА ===== */
+const bloods = ["I (O)", "II (A)", "III (B)", "IV (AB)"];
+const bloodProfiles = {
+  0: { title: "I (O) — «Охотник»",
+    traits: "В японской традиции O считается типом лидера: уверенный, практичный, ориентированный на результат и команду. Любит брать ответственность, легко заводит знакомства, но иногда бывает прямолинеен.",
+    work: "Подходит там, где нужны решительность и координация: управление проектами, предпринимательство, инженерия, спорт, экстренные службы.",
+    match: "Считается, что O хорошо срабатывается с A (A даёт структуру) и AB (нестандартность), а с B возможны трения из-за разных темпов." },
+  1: { title: "II (A) — «Земледелец»",
+    traits: "A в японской традиции — перфекционист и хранитель порядка: внимательный, аккуратный, ответственный, ценит правила и стабильность. Иногда тревожится и берёт на себя лишнее.",
+    work: "Сильные стороны — точность и глубина: наука, аналитика, финансы, медицина, редактирование, программирование, бухгалтерия.",
+    match: "A обычно комфортно с A и AB (общая внимательность), а с O — при условии, что O не давит." },
+  2: { title: "III (B) — «Кочевник»",
+    traits: "B в японской традиции — свободный и изобретательный: любопытный, независимый, легко меняет планы, любит новизну. Иногда кажется непредсказуемым и спонтанным.",
+    work: "Подходит творчество и перемены: дизайн, журналистика, маркетинг, стартапы, искусство, путешествия, исследовательская работа.",
+    match: "B часто находит общий язык с B и AB (свобода и гибкость), а с A возможны конфликты из-за разных представлений о порядке." },
+  3: { title: "IV (AB) — «Гуманист»",
+    traits: "AB в японской традиции — двойственный и многогранный: сочетает логику A и свободу B, умеет видеть разные стороны, дипломатичен, но иногда кажется непоследовательным.",
+    work: "Сильные стороны — связь между областями: перевод, преподавание, психология, менеджмент, дизайн, исследовательская работа на стыке наук.",
+    match: "AB обычно комфортно с любым типом: с A — за счёт логики, с B — за счёт гибкости, с O — за счёт дипломатичности." }
+};
+
+/* ===== УТИЛИТЫ ===== */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ===== СОСТОЯНИЕ ===== */
+const TOTAL = questions.length + 1; // 12 вопросов: кровь + 11
+let order = [];          // перемешанный порядок вопросов (индексы 0..10)
+let optionOrders = [];   // для каждого вопроса — порядок вариантов (исходные индексы)
+let answers = Array(TOTAL).fill(null); // answers[i] = исходный индекс направления (0..5) или null
+let pos = -1;
+let finished = false;
+const app = document.getElementById("app");
+
+/* ===== ПОДГОТОВКА ПЕРЕМЕШИВАНИЯ ===== */
+function prepareShuffle() {
+  order = shuffle(questions.map((_, i) => i));
+  // для каждого вопроса — перемешанный порядок вариантов (6 штук)
+  optionOrders = order.map(() => shuffle([0, 1, 2, 3, 4, 5]));
+}
+
+/* ===== РЕНДЕР ===== */
+function render() {
+  if (finished) return renderResult();
+  if (pos === -1) return renderWelcome();
+  renderQuestion();
+}
+
+function renderWelcome() {
+  app.innerHTML = `
+    <div class="hero">
+      <h2>Проверим, что тебе ближе</h2>
+      <p class="muted">12 коротких вопросов о том, какие задачи тебе интересны, и один вопрос о группе крови. В конце — ведущие профессиональные направления и их связь с японской теорией «кэцуэки-гата».</p>
+      <div class="disclaimer">
+        <b>Важно:</b> теория о связи группы крови и характера — популярная японская культурная традиция, а не научно доказанный факт. Медицина и психология не подтверждают связь группы крови с личностью. Этот квиз — про культуру и саморефлексию, а не про диагностику.
+      </div>
+      <button class="primary" id="start">Начать</button>
+    </div>
+  `;
+  document.getElementById("start").onclick = () => {
+    prepareShuffle();
+    answers = Array(TOTAL).fill(null);
+    pos = 0;
+    render();
+  };
+}
+
+function renderQuestion() {
+  // pos=0 — вопрос про кровь, pos>=1 — вопросы
+  const isBlood = pos === 0;
+  const qIndex = isBlood ? -1 : order[pos - 1];
+  const q = isBlood ? null : questions[qIndex];
+
+  let title, options, selectedOriginal;
+  if (isBlood) {
+    title = "Какая у тебя группа крови?";
+    options = bloods.map((b, i) => ({ label: b, original: i }));
+    selectedOriginal = answers[0];
+  } else {
+    title = q[0];
+    const ord = optionOrders[qIndex];
+    options = ord.map(orig => ({ label: q[1 + orig], original: orig }));
+    selectedOriginal = answers[pos];
+  }
+
+  app.innerHTML = `
+    <p class="muted">Вопрос ${pos + 1} из ${TOTAL}</p>
+    <progress value="${pos + 1}" max="${TOTAL}"></progress>
+    <h2>${title}</h2>
+    ${isBlood ? '<p class="muted">В японской традиции группе крови приписывают черты характера. Нам она нужна, чтобы показать культурную интерпретацию результата.</p>' : ''}
+    <div class="options">
+      ${options.map(o => `<button data-orig="${o.original}" class="${selectedOriginal === o.original ? 'selected' : ''}">${o.label}</button>`).join('')}
+    </div>
+    <div class="nav">
+      ${pos > 0 ? '<button id="back">Назад</button>' : ''}
+      <button class="primary" id="next" ${selectedOriginal === null ? 'disabled' : ''}>
+        ${pos === TOTAL - 1 ? 'Получить результат' : 'Далее'}
+      </button>
+    </div>
+  `;
+
+  app.querySelectorAll("[data-orig]").forEach(b => {
+    b.onclick = () => { answers[pos] = Number(b.dataset.orig); render(); };
+  });
+
+  const back = document.getElementById("back");
+  if (back) back.onclick = () => { pos--; render(); };
+
+  document.getElementById("next").onclick = () => {
+    if (answers[pos] === null) return;
+    if (pos === TOTAL - 1) { finished = true; } else { pos++; }
+    render();
+  };
+}
+
+function renderResult() {
+  const scores = Array(6).fill(0);
+  // answers[1..TOTAL-1] — исходные индексы направлений
+  for (let i = 1; i < TOTAL; i++) {
+    if (answers[i] !== null) scores[answers[i]]++;
+  }
+  const max = Math.max(...scores);
+  const ranked = scores.map((s, i) => i).sort((a, b) => scores[b] - scores[a]);
+  const leaders = ranked.filter(i => scores[i] === max);
+  const bloodIndex = answers[0];
+  const profile = bloodProfiles[bloodIndex];
+
+  const bar = (score) => {
+    const pct = Math.round((score / (TOTAL - 1)) * 100);
+    return `<div class="bar"><span style="width:${pct}%"></span></div>`;
+  };
+
+  app.innerHTML = `
+    <h2>Твой результат</h2>
+
+    <div class="blood-card">
+      <b>${profile.title}</b>
+      <p style="margin:8px 0">${profile.traits}</p>
+      <p class="muted" style="margin:8px 0"><b>Где сильна:</b> ${profile.work}</p>
+      <p class="muted" style="margin:8px 0"><b>Совместимость по традиции:</b> ${profile.match}</p>
+    </div>
+
+    <p class="muted">${leaders.length > 1 ? 'У тебя несколько ведущих направлений — это нормально, значит, сильны разные стороны.' : 'Ведущее направление:'}</p>
+    ${leaders.map(i => `
+      <div class="result leader">
+        <b>${names[i]}</b>
+        <div class="score">${scores[i]} из ${TOTAL - 1}</div>
+        ${bar(scores[i])}
+        <p style="margin:8px 0 0">${descs[i]}</p>
+      </div>
+    `).join('')}
+
+    <h3>Все направления</h3>
+    ${ranked.map(i => `
+      <div class="result">
+        <b>${names[i]}</b>
+        <div class="score">${scores[i]} из ${TOTAL - 1}</div>
+        ${bar(scores[i])}
+      </div>
+    `).join('')}
+
+    <div class="disclaimer">
+      Напоминание: интерпретация группы крови — элемент японской популярной культуры (кэцуэки-гата), а не научный метод. Результаты квиза — повод для размышления, а не диагноз.
+    </div>
+
+    <div class="nav">
+      <button class="primary" id="save">Сохранить CSV</button>
+      <button id="restart">Пройти заново</button>
+    </div>
+  `;
+
+  document.getElementById("restart").onclick = () => {
+    answers = Array(TOTAL).fill(null);
+    pos = -1;
+    finished = false;
+    render();
+  };
+
+  document.getElementById("save").onclick = () => {
+    const data =
+      "Группа крови;" + names.join(";") + "\n" +
+      bloods[bloodIndex] + ";" + scores.join(";") + "\n" +
+      "Тип по кэцуэки-гата;" + profile.title + "\n";
+    const blob = new Blob(["\ufeff" + data], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rezultat_kviza.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+}
+
+render();
+</script>
+</body>
+</html>
